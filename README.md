@@ -35,26 +35,29 @@ flowchart LR
 - **Physicochemical Profiling & Titration Curve**
   - Computes length, cysteine count (flagging DTT need), molecular weight (`kDa` & `Da`), `pI`, and `GRAVY` hydropathy (`Hydrophilic` / `Hydrophobic`).
   - Interactive `Recharts` net-charge titration curve highlighting the low-solubility **precipitation zone (`pI ± 0.5`)**.
-- **Smart Ion-Exchange (IEX) Strategy**
-  - Recommends **Anion Exchange (`AEX`)** for acidic proteins (`pI < 6.0`), **Cation Exchange (`CEX`)** for basic proteins (`pI > 8.0`), and a **dual toggleable AEX/CEX switcher** for neutral proteins (`6.0–8.0`).
-  - Live warnings whenever target pH enters the `pI ± 0.5` zone or leaves a buffer's effective buffering range.
-- **Mobile-First Precision Buffer Formulator**
-  - **Smart Mix (Gravimetric)** calculates exact conjugate acid + base masses; **Titration** mode outputs base mass + HCl/NaOH adjustment instructions.
-  - Real-time temperature correction (`4 °C`, `20 °C`, `25 °C`, `37 °C`) showing effective `pKa(T)`.
-  - Optional additives: **NaCl**, **DTT (1 mM)**, and **EDTA (1 mM)**, paired with slider + direct numeric inputs, interactive bench checklist, **Copy Recipe**, and print-ready **A4 PDF protocol**.
-  - Functional **Laboratory Defaults** modal (preferred temperature, mixing method, and default volume).
+- **Smart Ion-Exchange (IEX) Strategy (Counter-Ion Safe)**
+  - Follows Cytiva / ÄKTA counter-ion rules: recommends cationic/zwitterionic buffers (**Bis-Tris**, **HEPES**, **Tris-HCl**) for **AEX** and anionic/zwitterionic buffers (**Citrate**, **Acetate**, **MES**, **Phosphate**) for **CEX**.
+  - Provides a **dual toggleable AEX/CEX switcher** for neutral proteins (`6.0–8.0`) and warns whenever an incompatible buffer or `pI ± 0.5` pH is selected.
+- **Mobile-First Precision Buffer Formulator (Real Wet-Lab Ready)**
+  - **Hydrate Salts & Liquid Reagents:** Choose anhydrous vs. hydrate salts (e.g., `Na₂HPO₄·2H₂O / ·7H₂O / ·12H₂O`, `NaH₂PO₄·H₂O`, `NaOAc·3H₂O`) and computes **Glacial Acetic Acid (17.4 M)** in liquid `mL`/`µL`.
+  - **Stock-Solution Pipetting:** Toggle `Pipette Stock` (`1 M DTT`, `0.5 M EDTA` in `µL`/`mL`) vs. `Weigh Solid`.
+  - **FPLC Buffer A + B Pair Mode:** Generates paired Equilibration Buffer A (`0 mM NaCl`) and Elution Buffer B (`1 M NaCl` default) together in one bench checklist and A4 PDF protocol.
+  - **Shareable Recipe Links:** Copy URL query links (`?preset=...&buf=...&ph=...&fplc=1`) to reopen the exact recipe on any phone or desktop.
+  - **Smart Mix (Gravimetric)** + **Titration** modes (auto-enforced for single-base Bis-Tris) with real-time temperature correction (`4 °C`, `20 °C`, `25 °C`, `37 °C`).
 
 ---
 
 ## Supported Buffer Systems
 
-| Buffer System | `pKa` (25 °C) | Useful pH Range | `dpKa/dT` | Biochemical Notes |
-|---|---:|---:|---:|---|
-| **Sodium Acetate** | `4.76` | `3.6 – 5.6` | `-0.0002` | Ideal for acidic Cation Exchange (CEX). Very low temperature sensitivity. |
-| **MES** | `6.10` | `5.5 – 6.7` | `-0.0110` | Zwitterionic Good's buffer; well-suited for CEX and weakly acidic systems. |
-| **Phosphate** | `7.20` | `5.8 – 8.0` | `-0.0028` | Versatile physiological buffer with low drift; avoid with Ca²⁺/Mg²⁺-sensitive assays. |
-| **HEPES** | `7.55` | `6.8 – 8.2` | `-0.0140` | Zwitterionic Good's buffer with minimal metal-ion binding. |
-| **Tris-HCl** | `8.06` | `7.0 – 9.0` | `-0.0280` | Primary amine; **compatible with Bradford**, interferes with **BCA/Lowry**. High temperature sensitivity. |
+| Buffer System | Charge Type | `pKa` (25 °C) | Useful pH Range | `dpKa/dT` | Real-Lab Notes |
+|---|---|---:|---:|---:|---|
+| **Sodium Citrate** | Anionic | `4.76` | `3.0 – 6.2` | `-0.0024` | Low-pH CEX; dihydrate/anhydrous forms; divalent chelator. |
+| **Sodium Acetate** | Anionic | `4.76` | `3.6 – 5.6` | `-0.0002` | Acidic CEX; anhydrous/`·3H₂O` + **17.4 M glacial acetic acid (`mL`)**. |
+| **MES** | Zwitterionic | `6.10` | `5.5 – 6.7` | `-0.0110` | Good's buffer; CEX and weakly acidic systems; free acid/`·H₂O`. |
+| **Bis-Tris** | Cationic | `6.46` | `5.8 – 7.2` | `-0.0170` | Gold standard for AEX at pH 5.8–7.2; HCl titration. |
+| **Phosphate** | Anionic | `7.20` | `5.8 – 8.0` | `-0.0028` | Physiological / CEX; `·2H₂O / ·7H₂O / ·12H₂O` salts; avoid on AEX. |
+| **HEPES** | Zwitterionic | `7.55` | `6.8 – 8.2` | `-0.0140` | Minimal metal binding; widely compatible with AEX. |
+| **Tris-HCl** | Cationic | `8.06` | `7.0 – 9.0` | `-0.0280` | AEX (`Q/DEAE`); **compatible with Bradford**, interferes with **BCA/Lowry**. High drift. |
 
 ---
 
@@ -76,7 +79,7 @@ flowchart LR
 git clone https://github.com/krsdntr/chemflow.git
 cd chemflow/frontend
 npm install
-npm test          # Runs 11 Vitest unit tests (FASTA, pI, IEX strategy, HH conservation, Tris 4°C drift)
+npm test          # Runs 12 Vitest unit tests (FASTA, counter-ion IEX, hydrates, liquid acid, stocks, FPLC pair)
 npm run dev       # Start local Vite dev server
 npm run build     # Type-check (tsc -b) and build production bundle to dist/
 npm run deploy    # Publish dist/ to GitHub Pages (gh-pages branch)
@@ -108,6 +111,6 @@ Looking for multi-source literature search, SHA-256 reproducibility audits, bibl
 
 ## Citation & License
 
-Metadata is provided in [`CITATION.cff`](CITATION.cff) (v1.1.0). Released under the [MIT License](LICENSE).
+Metadata is provided in [`CITATION.cff`](CITATION.cff) (v1.2.0). Released under the [MIT License](LICENSE).
 
 Built by **Krisdiantoro** — M.Sc. Candidate in Biochemistry (IPB University) & Research Assistant (BRIN).

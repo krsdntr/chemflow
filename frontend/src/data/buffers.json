@@ -1,22 +1,55 @@
 [
     {
+        "id": "citrate",
+        "name": "Sodium Citrate",
+        "charge_type": "anionic",
+        "pka_25c": 4.76,
+        "useful_range": [
+            3.0,
+            6.2
+        ],
+        "molecular_weight_base": 294.10,
+        "name_base": "Trisodium Citrate Dihydrate (·2H₂O)",
+        "molecular_weight_acid": 210.14,
+        "name_acid": "Citric Acid Monohydrate (·H₂O)",
+        "base_forms": [
+            { "id": "citrate_dihydrate", "label": "Trisodium Citrate·2H₂O", "mw": 294.10 },
+            { "id": "citrate_anhydrous", "label": "Trisodium Citrate (anhydrous)", "mw": 258.07 }
+        ],
+        "acid_forms": [
+            { "id": "citric_mono", "label": "Citric Acid·H₂O", "mw": 210.14 },
+            { "id": "citric_anhydrous", "label": "Citric Acid (anhydrous)", "mw": 192.12 }
+        ],
+        "temperature_coeff": -0.0024,
+        "notes": "Anionic triprotic buffer ideal for low-pH Cation Exchange (CEX). Low temperature drift; strong divalent metal chelator."
+    },
+    {
         "id": "acetate",
         "name": "Sodium Acetate",
+        "charge_type": "anionic",
         "pka_25c": 4.76,
         "useful_range": [
             3.6,
             5.6
         ],
         "molecular_weight_base": 82.03,
-        "name_base": "Sodium Acetate (Anhydrous)",
+        "name_base": "Sodium Acetate (anhydrous)",
         "molecular_weight_acid": 60.05,
-        "name_acid": "Acetic Acid (Glacial)",
+        "name_acid": "Glacial Acetic Acid (17.4 M)",
+        "base_forms": [
+            { "id": "naac_anhydrous", "label": "Sodium Acetate (anhydrous)", "mw": 82.03 },
+            { "id": "naac_trihydrate", "label": "Sodium Acetate·3H₂O", "mw": 136.08 }
+        ],
+        "acid_forms": [
+            { "id": "acetic_glacial", "label": "Glacial Acetic Acid (17.4 M liquid)", "mw": 60.05, "is_liquid": true, "stock_molarity": 17.4 }
+        ],
         "temperature_coeff": -0.0002,
-        "notes": "Ideal for Cation Exchange (CEX) at acidic pH. Very low temperature sensitivity."
+        "notes": "Anionic buffer ideal for Cation Exchange (CEX) at acidic pH. Very low temperature sensitivity."
     },
     {
         "id": "mes",
         "name": "MES",
+        "charge_type": "zwitterionic",
         "pka_25c": 6.10,
         "useful_range": [
             5.5,
@@ -26,27 +59,67 @@
         "name_base": "MES Sodium Salt",
         "molecular_weight_acid": 195.22,
         "name_acid": "MES Free Acid",
+        "base_forms": [
+            { "id": "mes_na", "label": "MES Sodium Salt", "mw": 217.22 }
+        ],
+        "acid_forms": [
+            { "id": "mes_acid", "label": "MES Free Acid (anhydrous)", "mw": 195.22 },
+            { "id": "mes_mono", "label": "MES·H₂O (monohydrate)", "mw": 213.25 }
+        ],
         "temperature_coeff": -0.011,
-        "notes": "Zwitterionic Good's buffer; well-suited for Cation Exchange (CEX) and weakly acidic systems."
+        "notes": "Zwitterionic Good's buffer; compatible with both Cation Exchange (CEX) and weakly acidic protein workflows."
+    },
+    {
+        "id": "bis-tris",
+        "name": "Bis-Tris",
+        "charge_type": "cationic",
+        "pka_25c": 6.46,
+        "useful_range": [
+            5.8,
+            7.2
+        ],
+        "molecular_weight_base": 209.24,
+        "name_base": "Bis-Tris Base",
+        "molecular_weight_acid": 0,
+        "name_acid": "HCl (titration)",
+        "base_forms": [
+            { "id": "bistris_base", "label": "Bis-Tris Base", "mw": 209.24 }
+        ],
+        "acid_forms": [],
+        "temperature_coeff": -0.017,
+        "notes": "Cationic amine buffer — gold standard for Anion Exchange (AEX) at pH 5.8–7.2. Adjust pH with HCl; avoid on CEX resins."
     },
     {
         "id": "phosphate",
         "name": "Phosphate",
+        "charge_type": "anionic",
         "pka_25c": 7.20,
         "useful_range": [
             5.8,
             8.0
         ],
         "molecular_weight_base": 141.96,
-        "name_base": "Sodium Phosphate Dibasic",
+        "name_base": "Na₂HPO₄ (anhydrous)",
         "molecular_weight_acid": 119.98,
-        "name_acid": "Sodium Phosphate Monobasic",
+        "name_acid": "NaH₂PO₄ (anhydrous)",
+        "base_forms": [
+            { "id": "na2hpo4_anh", "label": "Na₂HPO₄ (anhydrous)", "mw": 141.96 },
+            { "id": "na2hpo4_2h2o", "label": "Na₂HPO₄·2H₂O (dihydrate)", "mw": 177.99 },
+            { "id": "na2hpo4_7h2o", "label": "Na₂HPO₄·7H₂O (heptahydrate)", "mw": 268.07 },
+            { "id": "na2hpo4_12h2o", "label": "Na₂HPO₄·12H₂O (dodecahydrate)", "mw": 358.14 }
+        ],
+        "acid_forms": [
+            { "id": "nah2po4_anh", "label": "NaH₂PO₄ (anhydrous)", "mw": 119.98 },
+            { "id": "nah2po4_h2o", "label": "NaH₂PO₄·H₂O (monohydrate)", "mw": 137.99 },
+            { "id": "nah2po4_2h2o", "label": "NaH₂PO₄·2H₂O (dihydrate)", "mw": 156.01 }
+        ],
         "temperature_coeff": -0.0028,
-        "notes": "Versatile physiological buffer with low temperature drift; avoid in Ca²⁺/Mg²⁺-sensitive assays (may precipitate)."
+        "notes": "Anionic physiological buffer with low temperature drift; great for CEX, avoid on AEX (Q/DEAE) or Ca²⁺/Mg²⁺ assays."
     },
     {
         "id": "hepes",
         "name": "HEPES",
+        "charge_type": "zwitterionic",
         "pka_25c": 7.55,
         "useful_range": [
             6.8,
@@ -56,12 +129,19 @@
         "name_base": "HEPES Sodium Salt",
         "molecular_weight_acid": 238.30,
         "name_acid": "HEPES Free Acid",
+        "base_forms": [
+            { "id": "hepes_na", "label": "HEPES Sodium Salt", "mw": 260.29 }
+        ],
+        "acid_forms": [
+            { "id": "hepes_acid", "label": "HEPES Free Acid", "mw": 238.30 }
+        ],
         "temperature_coeff": -0.014,
-        "notes": "Zwitterionic Good's buffer with minimal metal-ion binding; widely used for cell and protein work."
+        "notes": "Zwitterionic Good's buffer with minimal metal-ion binding; widely compatible with AEX and cell/protein assays."
     },
     {
         "id": "tris",
         "name": "Tris-HCl",
+        "charge_type": "cationic",
         "pka_25c": 8.06,
         "useful_range": [
             7.0,
@@ -71,7 +151,13 @@
         "name_base": "Tris Base",
         "molecular_weight_acid": 157.60,
         "name_acid": "Tris HCl",
+        "base_forms": [
+            { "id": "tris_base", "label": "Tris Base", "mw": 121.14 }
+        ],
+        "acid_forms": [
+            { "id": "tris_hcl", "label": "Tris HCl", "mw": 157.60 }
+        ],
         "temperature_coeff": -0.028,
-        "notes": "Primary amine; compatible with Bradford assay, interferes with BCA/Lowry assays. High temperature sensitivity (−0.028 pKa/°C)."
+        "notes": "Cationic primary amine — ideal for AEX (Q/DEAE), avoid on CEX. Compatible with Bradford, interferes with BCA/Lowry. High drift (−0.028 pKa/°C)."
     }
 ]

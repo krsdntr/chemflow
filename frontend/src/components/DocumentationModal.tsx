@@ -56,9 +56,9 @@ export function DocumentationModal() {
                             Ion-Exchange (IEX) Strategy Rules
                         </h3>
                         <ul className="list-disc list-inside text-xs sm:text-sm space-y-1.5 pl-0 sm:pl-8">
-                            <li><strong>Acidic (pI &lt; 6.0):</strong> Anion Exchange (AEX) at <span className="font-mono">pH ≈ pI + 1.0</span> (net negative charge).</li>
-                            <li><strong>Basic (pI &gt; 8.0):</strong> Cation Exchange (CEX) at <span className="font-mono">pH ≈ pI − 1.0</span> (net positive charge).</li>
-                            <li><strong>Neutral (6.0–8.0):</strong> Both AEX and CEX options are provided so you can choose based on protein stability.</li>
+                            <li><strong>Acidic (pI &lt; 6.0):</strong> Anion Exchange (AEX) at <span className="font-mono">pH ≈ pI + 1.0</span> using cationic/zwitterionic counter-ion-safe buffers (<strong>Bis-Tris</strong>, <strong>HEPES</strong>, or <strong>Tris-HCl</strong>).</li>
+                            <li><strong>Basic (pI &gt; 8.0):</strong> Cation Exchange (CEX) at <span className="font-mono">pH ≈ pI − 1.0</span> using anionic/zwitterionic buffers (<strong>Citrate</strong>, <strong>Acetate</strong>, <strong>MES</strong>, or <strong>Phosphate</strong>).</li>
+                            <li><strong>Counter-Ion Rule:</strong> Never pair negatively charged buffers (e.g., Phosphate) with positive AEX resin, or positively charged buffers (e.g., Tris) with negative CEX resin.</li>
                             <li><strong>Precipitation Zone:</strong> Shaded <span className="font-mono">pI ± 0.5</span> region marks minimum solubility risk.</li>
                         </ul>
                     </section>
@@ -77,6 +77,7 @@ export function DocumentationModal() {
                                     <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
                                         <tr>
                                             <th className="py-2 px-3 font-semibold">Buffer</th>
+                                            <th className="py-2 px-2 font-semibold">Charge</th>
                                             <th className="py-2 px-2 font-semibold font-mono">pKa (25°C)</th>
                                             <th className="py-2 px-2 font-semibold font-mono">Range</th>
                                             <th className="py-2 px-2 font-semibold font-mono">dpKa/dT</th>
@@ -86,6 +87,7 @@ export function DocumentationModal() {
                                         {buffersData.map((b) => (
                                             <tr key={b.id}>
                                                 <td className="py-2 px-3 font-medium text-slate-800">{b.name}</td>
+                                                <td className="py-2 px-2 capitalize text-slate-600">{b.charge_type}</td>
                                                 <td className="py-2 px-2 font-mono">{b.pka_25c.toFixed(2)}</td>
                                                 <td className="py-2 px-2 font-mono">{b.useful_range[0]}–{b.useful_range[1]}</td>
                                                 <td className="py-2 px-2 font-mono">{b.temperature_coeff}</td>

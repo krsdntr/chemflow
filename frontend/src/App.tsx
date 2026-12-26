@@ -1,12 +1,30 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import Analyzer, { type AnalysisResult } from './components/Analyzer';
-import Purifier from './components/Purifier';
+import Purifier, { type UrlOverride } from './components/Purifier';
 import { Card, CardContent } from './components/ui/card';
 import { FlaskConical, Dna, Github, CheckCircle2, ArrowRight } from 'lucide-react';
 import { DocumentationModal } from './components/DocumentationModal';
 import { SettingsModal, type LabDefaults } from './components/SettingsModal';
 
+function parseUrlParams(): { presetId: string | null; override: UrlOverride | null } {
+    if (typeof window === 'undefined') return { presetId: null, override: null };
+    const sp = new URLSearchParams(window.location.search);
+    const presetId = sp.get('preset');
+    const override: UrlOverride = {};
+    if (sp.get('buf')) override.bufferId = sp.get('buf')!;
+    if (sp.get('ph')) override.targetPH = Number(sp.get('ph'));
+    if (sp.get('vol')) override.volume = Number(sp.get('vol'));
+    if (sp.get('conc')) override.concentration = Number(sp.get('conc'));
+    if (sp.get('temp')) override.temperature = Number(sp.get('temp'));
+    if (sp.get('fplc') === '1') override.fplcMode = true;
+    return {
+        presetId,
+        override: Object.keys(override).length ? override : null,
+    };
+}
+
 function App() {
+    const { presetId: initialPreset, override: urlOverride } = useMemo(() => parseUrlParams(), []);
     const [analysisData, setAnalysisData] = useState<AnalysisResult | null>(null);
     const [defaults, setDefaults] = useState<LabDefaults>({
         temperature: 25,
@@ -18,7 +36,6 @@ function App() {
 
     return (
         <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
-            {/* Compact Responsive Navbar */}
             <nav className="border-b border-slate-200 bg-white/95 backdrop-blur-md sticky top-0 z-40 print:hidden">
                 <div className="max-w-6xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -30,7 +47,7 @@ function App() {
                                 ChemFlow
                             </span>
                             <span className="hidden md:inline-block text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-teal-50 text-teal-700 border border-teal-200">
-                                Serverless • v1.1
+                                Serverless • v1.2
                             </span>
                         </div>
                     </div>
@@ -51,24 +68,22 @@ function App() {
                 </div>
             </nav>
 
-            {/* Main Content */}
             <main className="flex-1 max-w-6xl mx-auto px-3 sm:px-6 py-5 sm:py-8 w-full space-y-6 sm:space-y-8">
-                {/* Compact Header + 3-Step Workflow Strip */}
                 <section className="space-y-4 print:hidden">
                     <div className="max-w-2xl">
                         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
                             Protein Buffer Formulation, Made Deterministic
                         </h1>
                         <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
-                            Compute pI, MW, GRAVY, and titration curves locally in your browser — then generate temperature-corrected ion-exchange buffer recipes ready for the bench.
+                            Compute pI, MW, GRAVY, and titration curves locally — then generate counter-ion-safe FPLC Buffer A/B recipes with hydrate salts, liquid acids, and stock-solution pipetting.
                         </p>
                     </div>
 
                     <div className="grid grid-cols-3 gap-2 sm:gap-3">
                         {[
                             { id: 1, title: 'Sequence', sub: 'FASTA / Preset' },
-                            { id: 2, title: 'Strategy', sub: 'AEX / CEX + pH' },
-                            { id: 3, title: 'Recipe', sub: 'Copy / PDF' },
+                            { id: 2, title: 'Strategy', sub: 'Counter-Ion Safe' },
+                            { id: 3, title: 'Recipe', sub: 'FPLC A+B / PDF' },
                         ].map((step) => {
                             const done = activeStep > step.id;
                             const active = activeStep === step.id || (step.id === 3 && activeStep === 2);
@@ -104,7 +119,6 @@ function App() {
                     </div>
                 </section>
 
-                {/* Step 1: Analyzer */}
                 <section className="space-y-3 print:hidden">
                     <div className="flex items-center gap-2">
                         <Dna className="h-4 w-4 text-teal-700" />
@@ -112,10 +126,9 @@ function App() {
                             1. Protein Characterization
                         </h2>
                     </div>
-                    <Analyzer onAnalysisComplete={setAnalysisData} />
+                    <Analyzer onAnalysisComplete={setAnalysisData} initialPresetId={initialPreset} />
                 </section>
 
-                {/* Step 2 & 3: Strategy & Recipe */}
                 <section className="space-y-3">
                     <div className="flex items-center gap-2 print:hidden">
                         <FlaskConical className="h-4 w-4 text-teal-700" />
@@ -128,7 +141,9 @@ function App() {
                         <Purifier
                             strategy={analysisData.strategy}
                             proteinLabel={analysisData.proteinLabel}
+                            presetId={analysisData.presetId}
                             defaults={defaults}
+                            urlOverride={urlOverride}
                         />
                     ) : (
                         <Card className="border-dashed border-2 border-slate-200 bg-white/60 rounded-xl print:hidden">
@@ -140,7 +155,7 @@ function App() {
                                     Select a sample or paste a sequence above
                                 </h3>
                                 <p className="text-xs sm:text-sm text-slate-500">
-                                    Once analyzed, ChemFlow recommends the ion-exchange strategy, optimal buffer, and exact gravimetric recipe here.
+                                    Once analyzed, ChemFlow recommends the counter-ion-safe IEX strategy, hydrate salts, stock pipetting volumes, and FPLC Buffer A/B protocol here.
                                 </p>
                             </CardContent>
                         </Card>
@@ -151,7 +166,7 @@ function App() {
             <footer className="border-t border-slate-200 bg-white py-5 mt-auto print:hidden">
                 <div className="max-w-6xl mx-auto px-3 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
                     <p>
-                        &copy; 2026 ChemFlow &bull; Deterministic Protein Buffer Formulation &bull; Built by{' '}
+                        &copy; 2026 ChemFlow v1.2 &bull; Deterministic Protein Buffer Formulation &bull; Built by{' '}
                         <span className="font-medium text-slate-700">Krisdiantoro</span>
                     </p>
                     <div className="flex items-center gap-4">

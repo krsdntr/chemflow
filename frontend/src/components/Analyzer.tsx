@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -25,10 +25,12 @@ export interface AnalysisResult {
     titration_curve: { ph: number; charge: number }[];
     strategy: PurificationStrategy;
     proteinLabel: string;
+    presetId?: string | null;
 }
 
 interface AnalyzerProps {
     onAnalysisComplete: (data: AnalysisResult | null) => void;
+    initialPresetId?: string | null;
 }
 
 function extractShortName(header: string | null): string {
@@ -42,7 +44,7 @@ function extractShortName(header: string | null): string {
     return header.slice(0, 60);
 }
 
-const Analyzer: React.FC<AnalyzerProps> = ({ onAnalysisComplete }) => {
+const Analyzer: React.FC<AnalyzerProps> = ({ onAnalysisComplete, initialPresetId }) => {
     const [sequence, setSequence] = useState('');
     const [uniprotId, setUniprotId] = useState('');
     const [activePreset, setActivePreset] = useState<string | null>(null);
@@ -50,7 +52,7 @@ const Analyzer: React.FC<AnalyzerProps> = ({ onAnalysisComplete }) => {
     const [error, setError] = useState('');
     const [result, setResult] = useState<AnalysisResult | null>(null);
 
-    const runAnalysis = (rawText: string, customLabel?: string) => {
+    const runAnalysis = (rawText: string, customLabel?: string, presetId?: string | null) => {
         const analyzer = new ProteinAnalyzer(rawText);
         if (analyzer.sequence.length === 0) {
             throw new Error('No valid amino acid residues found. Paste a protein sequence or valid FASTA.');
@@ -65,11 +67,28 @@ const Analyzer: React.FC<AnalyzerProps> = ({ onAnalysisComplete }) => {
             titration_curve: curve,
             strategy,
             proteinLabel: customLabel || extractShortName(props.header),
+            presetId: presetId ?? null,
         };
 
         setResult(analysisResult);
         onAnalysisComplete(analysisResult);
     };
+
+    useEffect(() => {
+        if (!initialPresetId) return;
+        const found = PROTEIN_PRESETS.find((p) => p.id.toUpperCase() === initialPresetId.toUpperCase());
+        if (found) {
+            setUniprotId(found.id);
+            setActivePreset(found.id);
+            setSequence(found.fasta);
+            try {
+                runAnalysis(found.fasta, `${found.label} (${found.id})`, found.id);
+            } catch {
+                // Silent on bad URL param
+            }
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [initialPresetId]);
 
     const handleFetchUniprot = async () => {
         const cleanId = uniprotId.trim().toUpperCase();
@@ -101,7 +120,7 @@ const Analyzer: React.FC<AnalyzerProps> = ({ onAnalysisComplete }) => {
         setActivePreset(preset.id);
         setSequence(preset.fasta);
         try {
-            runAnalysis(preset.fasta, `${preset.label} (${preset.id})`);
+            runAnalysis(preset.fasta, `${preset.label} (${preset.id})`, preset.id);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Preset analysis failed.');
         }

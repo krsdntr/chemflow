@@ -90,7 +90,7 @@ export function SettingsModal({ defaults, onChange }: SettingsModalProps) {
 
                     <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
                         <span>Units: Metric (SI)</span>
-                        <span className="font-mono">v1.1.0 • 100% Client-Side</span>
+                        <span className="font-mono">v1.2.0 • 100% Client-Side</span>
                     </div>
                 </div>
             </DialogContent>

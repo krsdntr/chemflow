@@ -4,7 +4,7 @@ authors:
   - family-names: "Krisdiantoro"
     affiliation: "IPB University / Research Center for Biomass and Bioproducts, BRIN"
 title: "ChemFlow: A Serverless Framework for Deterministic Protein Buffer Formulation"
-version: 1.1.0
+version: 1.2.0
 date-released: 2026-12-26
 url: "https://github.com/krsdntr/chemflow"
 license: "MIT"
