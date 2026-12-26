@@ -1,7 +1,10 @@
+import { parseFastaSequence } from './protein-analyzer';
+
 export interface StrategyRecommendation {
-    type: string;
+    type: 'Anion Exchange' | 'Cation Exchange';
+    short_label: 'AEX' | 'CEX';
     recommended_ph: number;
-    recommended_buffer_id: string;
+    recommended_buffer_id: 'acetate' | 'mes' | 'phosphate' | 'hepes' | 'tris';
     recommended_concentration: number;
     recommended_salt: number;
     salt_reason: string;
@@ -19,117 +22,118 @@ export interface PurificationStrategy {
     strategies: StrategyRecommendation[];
 }
 
+const BUFFER_RANGES: Record<'acetate' | 'mes' | 'phosphate' | 'hepes' | 'tris', [number, number]> = {
+    acetate: [3.6, 5.6],
+    mes: [5.5, 6.7],
+    phosphate: [5.8, 8.0],
+    hepes: [6.8, 8.2],
+    tris: [7.0, 9.0],
+};
+
+function clampPH(ph: number, min: number = 3.8, max: number = 9.0): number {
+    return parseFloat(Math.max(min, Math.min(max, ph)).toFixed(2));
+}
+
+function pickBufferId(targetPH: number): 'acetate' | 'mes' | 'phosphate' | 'hepes' | 'tris' {
+    if (targetPH <= 5.5) return 'acetate';
+    if (targetPH <= 6.5) return 'mes';
+    if (targetPH <= 7.4) return 'phosphate';
+    if (targetPH <= 7.9) return 'hepes';
+    return 'tris';
+}
+
+function clampToBuffer(ph: number, bufferId: 'acetate' | 'mes' | 'phosphate' | 'hepes' | 'tris'): number {
+    const [bMin, bMax] = BUFFER_RANGES[bufferId];
+    return parseFloat(Math.max(bMin, Math.min(bMax, ph)).toFixed(2));
+}
+
 export class PurificationStrategist {
     pi: number;
     sequence: string;
 
-    constructor(pi: number, sequence: string = "") {
+    constructor(pi: number, rawSequence: string = '') {
         this.pi = pi;
-        this.sequence = sequence;
+        this.sequence = parseFastaSequence(rawSequence).sequence;
     }
 
     suggestStrategy(): PurificationStrategy {
-        // Define Unstable Zone (Precipitation Risk)
         const unstable_zone: [number, number] = [
-            parseFloat((this.pi - 0.5).toFixed(2)),
-            parseFloat((this.pi + 0.5).toFixed(2))
+            parseFloat(Math.max(0, this.pi - 0.5).toFixed(2)),
+            parseFloat(Math.min(14, this.pi + 0.5).toFixed(2)),
         ];
 
         const strategy: PurificationStrategy = {
             pI: parseFloat(this.pi.toFixed(2)),
-            unstable_zone: unstable_zone,
-            strategies: []
+            unstable_zone,
+            strategies: [],
         };
 
-        // Cystiene check for additives
+        // Cysteine check for reducing agent recommendation
+        const cysCount = (this.sequence.match(/C/g) || []).length;
         const additives: string[] = [];
-        let additives_reason = "";
-        if (this.sequence && this.sequence.includes("C")) {
-            additives.push("DTT");
-            additives_reason = "Cysteines detected. Reducing agent (DTT) recommended to prevent aggregation.";
+        let additives_reason = '';
+        if (cysCount > 0) {
+            additives.push('DTT');
+            additives_reason = `${cysCount} cysteine residue${cysCount > 1 ? 's' : ''} detected. Reducing agent (DTT) recommended to prevent disulfide-linked aggregation.`;
         }
 
-        // Logic
+        const buildAEX = (reason: string): StrategyRecommendation => {
+            const rawTarget = clampPH(this.pi + 1.0, 3.8, 9.0);
+            const recBuffer = pickBufferId(rawTarget);
+            const targetPH = clampToBuffer(rawTarget, recBuffer);
+            return {
+                type: 'Anion Exchange',
+                short_label: 'AEX',
+                recommended_ph: targetPH,
+                recommended_buffer_id: recBuffer,
+                recommended_concentration: 20,
+                recommended_salt: 0,
+                salt_reason: 'Start at 0 mM NaCl (low ionic strength) to promote binding to AEX resin.',
+                recommended_additives: additives,
+                additives_reason,
+                reason,
+                buffer_reason: `Chosen for strong buffering capacity near pH ${targetPH.toFixed(2)}.`,
+                concentration_reason: 'Standard starting molarity for IEX equilibration and binding.',
+                resin_type: 'Positive Ligand (e.g., HiTrap Q HP / Q-Sepharose)',
+            };
+        };
+
+        const buildCEX = (reason: string): StrategyRecommendation => {
+            const rawTarget = clampPH(this.pi - 1.0, 3.8, 9.0);
+            const recBuffer = pickBufferId(rawTarget);
+            const targetPH = clampToBuffer(rawTarget, recBuffer);
+            return {
+                type: 'Cation Exchange',
+                short_label: 'CEX',
+                recommended_ph: targetPH,
+                recommended_buffer_id: recBuffer,
+                recommended_concentration: 20,
+                recommended_salt: 0,
+                salt_reason: 'Start at 0 mM NaCl (low ionic strength) to promote binding to CEX resin.',
+                recommended_additives: additives,
+                additives_reason,
+                reason,
+                buffer_reason: `Chosen for strong buffering capacity near pH ${targetPH.toFixed(2)}.`,
+                concentration_reason: 'Standard starting molarity for IEX equilibration and binding.',
+                resin_type: 'Negative Ligand (e.g., HiTrap SP HP / SP-Sepharose)',
+            };
+        };
+
         if (this.pi < 6.0) {
-            // Acidic: Use Anion Exchange
-            const target_ph = this.pi + 1.0;
-            const rec_buffer = target_ph > 7.5 ? "tris" : (target_ph > 5.8 ? "phosphate" : "mes");
-
-            strategy.strategies.push({
-                type: "Anion Exchange",
-                recommended_ph: parseFloat(target_ph.toFixed(2)),
-                recommended_buffer_id: rec_buffer,
-                recommended_concentration: 20,
-                recommended_salt: 0,
-                salt_reason: "Start at 0 mM NaCl to promote binding to IEX resin.",
-                recommended_additives: additives,
-                additives_reason: additives_reason,
-                reason: "Protein is acidic (pI < 6.0). Needs pH > pI to be negatively charged for AEX.",
-                buffer_reason: `Chosen for optimal buffering capacity at pH ${target_ph.toFixed(2)}.`,
-                concentration_reason: "Standard starting ionic strength for IEX to allow binding.",
-                resin_type: "Positive Ligand (e.g., Q-Sepharose)"
-            });
+            strategy.strategies.push(
+                buildAEX('Protein is acidic (pI < 6.0). Operating at pH > pI imparts a net negative charge for binding to Anion Exchange (AEX) resin.')
+            );
         } else if (this.pi > 8.0) {
-            // Basic: Use Cation Exchange
-            const target_ph = this.pi - 1.0;
-            const rec_buffer = target_ph > 5.8 ? "phosphate" : (target_ph > 5.5 ? "mes" : "acetate");
-
-            strategy.strategies.push({
-                type: "Cation Exchange",
-                recommended_ph: parseFloat(target_ph.toFixed(2)),
-                recommended_buffer_id: rec_buffer,
-                recommended_concentration: 20,
-                recommended_salt: 0,
-                salt_reason: "Start at 0 mM NaCl to promote binding to IEX resin.",
-                recommended_additives: additives,
-                additives_reason: additives_reason,
-                reason: "Protein is basic (pI > 8.0). Needs pH < pI to be positively charged for CEX.",
-                buffer_reason: `Chosen for optimal buffering capacity at pH ${target_ph.toFixed(2)}.`,
-                concentration_reason: "Standard starting ionic strength for IEX to allow binding.",
-                resin_type: "Negative Ligand (e.g., SP-Sepharose)"
-            });
+            strategy.strategies.push(
+                buildCEX('Protein is basic (pI > 8.0). Operating at pH < pI imparts a net positive charge for binding to Cation Exchange (CEX) resin.')
+            );
         } else {
-            // Neutral: Propose both
-            const aex_ph = this.pi + 1.0;
-            const cex_ph = this.pi - 1.0;
-
-            // Option 1: AEX
-            if (aex_ph <= 14.0) {
-                const rec_buffer_aex = aex_ph > 7.5 ? "tris" : "phosphate";
-                strategy.strategies.push({
-                    type: "Anion Exchange",
-                    recommended_ph: parseFloat(aex_ph.toFixed(2)),
-                    recommended_buffer_id: rec_buffer_aex,
-                    recommended_concentration: 20,
-                    recommended_salt: 0,
-                    salt_reason: "Start at 0 mM NaCl to promote binding to IEX resin.",
-                    recommended_additives: additives,
-                    additives_reason: additives_reason,
-                    reason: "Neutral pI. AEX option (pH > pI).",
-                    buffer_reason: `Chosen for optimal buffering capacity at pH ${aex_ph.toFixed(2)}.`,
-                    concentration_reason: "Standard starting ionic strength for IEX to allow binding.",
-                    resin_type: "Positive Ligand"
-                });
-            }
-
-            // Option 2: CEX
-            if (cex_ph >= 0.0) {
-                const rec_buffer_cex = cex_ph > 5.8 ? "phosphate" : "mes";
-                strategy.strategies.push({
-                    type: "Cation Exchange",
-                    recommended_ph: parseFloat(cex_ph.toFixed(2)),
-                    recommended_buffer_id: rec_buffer_cex,
-                    recommended_concentration: 20,
-                    recommended_salt: 0,
-                    salt_reason: "Start at 0 mM NaCl to promote binding to IEX resin.",
-                    recommended_additives: additives,
-                    additives_reason: additives_reason,
-                    reason: "Neutral pI. CEX option (pH < pI).",
-                    buffer_reason: `Chosen for optimal buffering capacity at pH ${cex_ph.toFixed(2)}.`,
-                    concentration_reason: "Standard starting ionic strength for IEX to allow binding.",
-                    resin_type: "Negative Ligand"
-                });
-            }
+            strategy.strategies.push(
+                buildAEX('Neutral pI (6.0–8.0). AEX option operates ~1.0 pH unit above pI for net negative charge.')
+            );
+            strategy.strategies.push(
+                buildCEX('Neutral pI (6.0–8.0). CEX option operates ~1.0 pH unit below pI for net positive charge.')
+            );
         }
 
         return strategy;

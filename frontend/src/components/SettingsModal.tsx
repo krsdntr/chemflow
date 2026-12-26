@@ -5,54 +5,95 @@ import {
     DialogHeader,
     DialogTitle,
     DialogTrigger,
-} from "./ui/dialog"
-import { Label } from "./ui/label"
+} from './ui/dialog';
+import { Label } from './ui/label';
+import { Button } from './ui/button';
+import { Settings } from 'lucide-react';
 
-import { Button } from "./ui/button"
-import { Settings } from "lucide-react"
+export interface LabDefaults {
+    temperature: number;
+    mixingMethod: 'smart' | 'titration';
+    volume: number;
+}
 
-export function SettingsModal() {
+interface SettingsModalProps {
+    defaults: LabDefaults;
+    onChange: (next: LabDefaults) => void;
+}
+
+export function SettingsModal({ defaults, onChange }: SettingsModalProps) {
     return (
         <Dialog>
             <DialogTrigger asChild>
-                <Button variant="outline" size="sm" className="gap-2">
-                    <Settings className="h-4 w-4" /> Settings
+                <Button variant="outline" size="sm" className="gap-1.5 h-9 px-2.5 sm:px-3" aria-label="Lab Settings">
+                    <Settings className="h-4 w-4 text-slate-600" />
+                    <span className="hidden sm:inline">Defaults</span>
                 </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px]">
+            <DialogContent className="w-[94vw] max-w-[420px] rounded-xl bg-white">
                 <DialogHeader>
-                    <DialogTitle>Settings</DialogTitle>
-                    <DialogDescription>
-                        Configure global application preferences.
+                    <DialogTitle className="text-slate-900">Laboratory Defaults</DialogTitle>
+                    <DialogDescription className="text-slate-500">
+                        Set preferred defaults for newly formulated buffers. Changes apply immediately.
                     </DialogDescription>
                 </DialogHeader>
-                <div className="grid gap-4 py-4">
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="theme" className="text-right">
-                            Theme
+                <div className="space-y-4 py-2">
+                    <div className="space-y-1.5">
+                        <Label htmlFor="default-temp" className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                            Operating Temperature
                         </Label>
-                        <select id="theme" className="col-span-3 h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                            <option value="light">Light Mode</option>
-                            <option value="dark" disabled>Dark Mode (Coming Soon)</option>
-                            <option value="system" disabled>System</option>
+                        <select
+                            id="default-temp"
+                            value={defaults.temperature}
+                            onChange={(e) => onChange({ ...defaults, temperature: Number(e.target.value) })}
+                            className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+                        >
+                            <option value={4}>4 °C — Cold Room / Chromatography Fridge</option>
+                            <option value={20}>20 °C — Controlled Room Temperature</option>
+                            <option value={25}>25 °C — Standard Benchtop</option>
+                            <option value={37}>37 °C — Physiological / Assay</option>
                         </select>
                     </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="units" className="text-right">
-                            Units
+
+                    <div className="space-y-1.5">
+                        <Label htmlFor="default-method" className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                            Preparation Method
                         </Label>
-                        <select id="units" className="col-span-3 h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                            <option value="metric">Metric (SI)</option>
-                            <option value="imperial" disabled>Imperial</option>
+                        <select
+                            id="default-method"
+                            value={defaults.mixingMethod}
+                            onChange={(e) =>
+                                onChange({ ...defaults, mixingMethod: e.target.value as 'smart' | 'titration' })
+                            }
+                            className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+                        >
+                            <option value="smart">Smart Mix (Gravimetric Acid + Base)</option>
+                            <option value="titration">Titration (Base + HCl/NaOH)</option>
                         </select>
                     </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label className="text-right text-xs text-slate-500 col-span-4">
-                            API Version: v1.0.0
+
+                    <div className="space-y-1.5">
+                        <Label htmlFor="default-volume" className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                            Default Volume
                         </Label>
+                        <select
+                            id="default-volume"
+                            value={defaults.volume}
+                            onChange={(e) => onChange({ ...defaults, volume: Number(e.target.value) })}
+                            className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+                        >
+                            <option value={250}>250 mL</option>
+                            <option value={500}>500 mL</option>
+                            <option value={1000}>1000 mL (1 L)</option>
+                        </select>
+                    </div>
+
+                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+                        <span>Units: Metric (SI)</span>
+                        <span className="font-mono">v1.1.0 • 100% Client-Side</span>
                     </div>
                 </div>
             </DialogContent>
         </Dialog>
-    )
+    );
 }

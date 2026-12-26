@@ -1,80 +1,174 @@
-import { useState } from 'react'
-import Analyzer from './components/Analyzer'
-import Purifier from './components/Purifier'
-import { Card, CardContent } from './components/ui/card'
-import { FlaskConical, Dna } from 'lucide-react'
-
-import { DocumentationModal } from './components/DocumentationModal'
-import { SettingsModal } from './components/SettingsModal'
+import { useState } from 'react';
+import Analyzer, { type AnalysisResult } from './components/Analyzer';
+import Purifier from './components/Purifier';
+import { Card, CardContent } from './components/ui/card';
+import { FlaskConical, Dna, Github, CheckCircle2, ArrowRight } from 'lucide-react';
+import { DocumentationModal } from './components/DocumentationModal';
+import { SettingsModal, type LabDefaults } from './components/SettingsModal';
 
 function App() {
-  const [analysisData, setAnalysisData] = useState<any>(null);
+    const [analysisData, setAnalysisData] = useState<AnalysisResult | null>(null);
+    const [defaults, setDefaults] = useState<LabDefaults>({
+        temperature: 25,
+        mixingMethod: 'smart',
+        volume: 500,
+    });
 
-  return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-900 flex flex-col">
-      {/* Navbar */}
-      <nav className="border-b bg-white/80 backdrop-blur-md sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="bg-primary/10 p-2 rounded-lg">
-              <FlaskConical className="h-6 w-6 text-primary" />
-            </div>
-            <span className="text-xl font-bold bg-gradient-to-r from-slate-900 to-slate-600 bg-clip-text text-transparent">
-              ChemFlow
-            </span>
-          </div>
-          <div className="flex gap-4">
-            <DocumentationModal />
-            <SettingsModal />
-          </div>
+    const activeStep = analysisData ? 2 : 1;
+
+    return (
+        <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+            {/* Compact Responsive Navbar */}
+            <nav className="border-b border-slate-200 bg-white/95 backdrop-blur-md sticky top-0 z-40 print:hidden">
+                <div className="max-w-6xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="bg-slate-900 p-1.5 sm:p-2 rounded-lg shrink-0">
+                            <FlaskConical className="h-4 w-4 sm:h-5 sm:w-5 text-teal-400" />
+                        </div>
+                        <div className="flex items-baseline gap-2 min-w-0">
+                            <span className="text-base sm:text-lg font-bold tracking-tight text-slate-900">
+                                ChemFlow
+                            </span>
+                            <span className="hidden md:inline-block text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-teal-50 text-teal-700 border border-teal-200">
+                                Serverless • v1.1
+                            </span>
+                        </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                        <DocumentationModal />
+                        <SettingsModal defaults={defaults} onChange={setDefaults} />
+                        <a
+                            href="https://github.com/krsdntr/chemflow"
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-label="ChemFlow GitHub repository"
+                            className="inline-flex items-center justify-center h-9 w-9 rounded-md border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors"
+                        >
+                            <Github className="h-4 w-4" />
+                        </a>
+                    </div>
+                </div>
+            </nav>
+
+            {/* Main Content */}
+            <main className="flex-1 max-w-6xl mx-auto px-3 sm:px-6 py-5 sm:py-8 w-full space-y-6 sm:space-y-8">
+                {/* Compact Header + 3-Step Workflow Strip */}
+                <section className="space-y-4 print:hidden">
+                    <div className="max-w-2xl">
+                        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+                            Protein Buffer Formulation, Made Deterministic
+                        </h1>
+                        <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                            Compute pI, MW, GRAVY, and titration curves locally in your browser — then generate temperature-corrected ion-exchange buffer recipes ready for the bench.
+                        </p>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                        {[
+                            { id: 1, title: 'Sequence', sub: 'FASTA / Preset' },
+                            { id: 2, title: 'Strategy', sub: 'AEX / CEX + pH' },
+                            { id: 3, title: 'Recipe', sub: 'Copy / PDF' },
+                        ].map((step) => {
+                            const done = activeStep > step.id;
+                            const active = activeStep === step.id || (step.id === 3 && activeStep === 2);
+                            return (
+                                <div
+                                    key={step.id}
+                                    className={`flex items-center gap-2 rounded-lg border px-2.5 sm:px-3.5 py-2 transition-colors ${
+                                        done
+                                            ? 'bg-teal-50/70 border-teal-200 text-teal-900'
+                                            : active
+                                                ? 'bg-white border-teal-500/70 text-slate-900 shadow-sm'
+                                                : 'bg-slate-100/70 border-slate-200 text-slate-400'
+                                    }`}
+                                >
+                                    {done ? (
+                                        <CheckCircle2 className="h-4 w-4 text-teal-600 shrink-0" />
+                                    ) : (
+                                        <span
+                                            className={`h-5 w-5 rounded-full text-[11px] font-mono font-bold flex items-center justify-center shrink-0 ${
+                                                active ? 'bg-teal-700 text-white' : 'bg-slate-200 text-slate-500'
+                                            }`}
+                                        >
+                                            {step.id}
+                                        </span>
+                                    )}
+                                    <div className="min-w-0 leading-tight">
+                                        <span className="block text-[11px] sm:text-xs font-semibold truncate">{step.title}</span>
+                                        <span className="hidden sm:block text-[10px] text-slate-500 truncate">{step.sub}</span>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </section>
+
+                {/* Step 1: Analyzer */}
+                <section className="space-y-3 print:hidden">
+                    <div className="flex items-center gap-2">
+                        <Dna className="h-4 w-4 text-teal-700" />
+                        <h2 className="text-sm sm:text-base font-bold uppercase tracking-wider text-slate-700">
+                            1. Protein Characterization
+                        </h2>
+                    </div>
+                    <Analyzer onAnalysisComplete={setAnalysisData} />
+                </section>
+
+                {/* Step 2 & 3: Strategy & Recipe */}
+                <section className="space-y-3">
+                    <div className="flex items-center gap-2 print:hidden">
+                        <FlaskConical className="h-4 w-4 text-teal-700" />
+                        <h2 className="text-sm sm:text-base font-bold uppercase tracking-wider text-slate-700">
+                            2. Strategy &amp; Buffer Recipe
+                        </h2>
+                    </div>
+
+                    {analysisData ? (
+                        <Purifier
+                            strategy={analysisData.strategy}
+                            proteinLabel={analysisData.proteinLabel}
+                            defaults={defaults}
+                        />
+                    ) : (
+                        <Card className="border-dashed border-2 border-slate-200 bg-white/60 rounded-xl print:hidden">
+                            <CardContent className="py-12 px-4 text-center max-w-md mx-auto">
+                                <div className="bg-slate-100 p-3 rounded-full inline-flex mb-3">
+                                    <ArrowRight className="h-5 w-5 text-slate-400" />
+                                </div>
+                                <h3 className="text-sm sm:text-base font-semibold text-slate-800 mb-1">
+                                    Select a sample or paste a sequence above
+                                </h3>
+                                <p className="text-xs sm:text-sm text-slate-500">
+                                    Once analyzed, ChemFlow recommends the ion-exchange strategy, optimal buffer, and exact gravimetric recipe here.
+                                </p>
+                            </CardContent>
+                        </Card>
+                    )}
+                </section>
+            </main>
+
+            <footer className="border-t border-slate-200 bg-white py-5 mt-auto print:hidden">
+                <div className="max-w-6xl mx-auto px-3 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+                    <p>
+                        &copy; 2026 ChemFlow &bull; Deterministic Protein Buffer Formulation &bull; Built by{' '}
+                        <span className="font-medium text-slate-700">Krisdiantoro</span>
+                    </p>
+                    <div className="flex items-center gap-4">
+                        <span>MIT License</span>
+                        <a
+                            href="https://github.com/krsdntr/chemflow"
+                            target="_blank"
+                            rel="noreferrer"
+                            className="hover:text-teal-700 underline underline-offset-2"
+                        >
+                            Source on GitHub
+                        </a>
+                    </div>
+                </div>
+            </footer>
         </div>
-      </nav>
-
-      {/* Main Content */}
-      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
-        <div className="space-y-8">
-          {/* Analysis Section */}
-          <div className="space-y-6">
-            <div className="flex items-center gap-2 mb-2">
-              <Dna className="h-5 w-5 text-primary" />
-              <h2 className="text-lg font-semibold text-slate-800">Protein Characterization</h2>
-            </div>
-            <Analyzer onAnalysisComplete={setAnalysisData} />
-          </div>
-
-          {/* Strategy & Recipe Section */}
-          <div className="space-y-6">
-            <div className="flex items-center gap-2 mb-2">
-              <FlaskConical className="h-5 w-5 text-primary" />
-              <h2 className="text-lg font-semibold text-slate-800">Purification Strategy</h2>
-            </div>
-
-            {analysisData ? (
-              <Purifier strategy={analysisData.strategy} />
-            ) : (
-              <Card className="h-[200px] flex flex-col items-center justify-center border-dashed border-2 bg-slate-50/50">
-                <CardContent className="text-center text-muted-foreground max-w-md">
-                  <div className="bg-white p-4 rounded-full shadow-sm inline-block mb-4">
-                    <Dna className="h-8 w-8 text-slate-300" />
-                  </div>
-                  <h3 className="text-lg font-medium text-slate-900 mb-2">Ready to Analyze</h3>
-                  <p className="text-sm text-slate-500">
-                    Enter a protein sequence or fetch a Uniprot ID above to generate a tailored purification protocol.
-                  </p>
-                </CardContent>
-              </Card>
-            )}
-          </div>
-        </div>
-      </main>
-
-      <footer className="border-t bg-white py-8 mt-auto">
-        <div className="max-w-7xl mx-auto px-4 text-center text-slate-400 text-sm">
-          <p>&copy; 2026 ChemFlow &bull; Deterministic Protein Engineering. Designed with ❤ by Krisdiantoro</p>
-        </div>
-      </footer>
-    </div>
-  )
+    );
 }
 
-export default App
+export default App;

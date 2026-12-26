@@ -1,88 +1,62 @@
 # ChemFlow: Deterministic Protein Buffer Formulation & Analysis
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.example.svg)](https://doi.org/10.5281/zenodo.example)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0f766e.svg)](https://opensource.org/licenses/MIT)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-0f172a.svg)](https://krsdntr.github.io/chemflow/)
 
-**ChemFlow** is an open-source, serverless web application designed to streamline the preparation of protein purification buffers. By integrating physicochemical analysis (pI, GRAVY) with a deterministic buffer formulation engine, ChemFlow eliminates manual calculations and reduces batch-to-batch variability in biochemical experiments.
+**ChemFlow** is an open-source, 100% client-side (serverless) web application for protein characterization, ion-exchange chromatography (IEX) strategy planning, and temperature-corrected buffer formulation.
 
-🔗 **Live Demo:** [https://krsdntr.github.io/chemflow/](https://krsdntr.github.io/chemflow/)
+By pairing deterministic physicochemical calculations (pI, MW, GRAVY, net-charge titration curve) with the Henderson-Hasselbalch equation and temperature-drift correction (`dpKa/dT`), ChemFlow reduces manual calculation errors and speeds up routine wet-lab preparation.
+
+**Live Demo:** https://krsdntr.github.io/chemflow/
 
 ---
 
 ## Key Features
 
-### 1. 🧬 Protein Characterization
-- **Isoelectric Point (pI)** calculation using the iterative dissociation algorithm.
-- **GRAVY (Grand Average of Hydropathy)** score for solubility prediction.
-- **Titration Curve** visualization to predict charge states across pH ranges.
-
-### 2. 🎯 Smart Purification Strategy
-- Automatically suggests **Ion Exchange (IEX)** strategies (Anion vs. Cation) based on pI.
-- Recommends optimal **pH**, **Buffer System**, and **Salt Concentration**.
-- Detects oxidation-prone residues (Cysteines) and recommends reducing agents (DTT).
-
-### 3. ⚖️ Precision Buffer Formulator
-- **Henderson-Hasselbalch Equation**: Calculates exact ratios of conjugate acid/base.
-- **Temperature Correction**: Adjusts pKa values based on operating temperature (e.g., 4°C vs 25°C).
-- **Gravimetric "Smart Mix"**: Generates recipes based on mass (g), eliminating the need for manual pH titration.
-- **Additives Support**: Automatically calculates masses for Salts (NaCl), EDTA, and DTT.
-
-### 4. 📄 Laboratory Documentation
-- Generates **Publication-Ready PDF Protocols**.
-- Includes **Safety Checklists**, **Reagent Tables**, and **Methodology Citations**.
+1. **Protein Characterization (FASTA & UniProt)**
+   - Strips FASTA headers automatically and validates standard amino acids.
+   - Direct UniProt REST API lookup (e.g., `P02769`, `P00698`, `P68082`) plus **1-click offline sample presets** (BSA, Lysozyme, Myoglobin).
+   - Computes length, cysteine count, molecular weight (kDa), isoelectric point (pI), GRAVY hydropathy, and an interactive net-charge titration curve highlighting the precipitation-prone zone (`pI ± 0.5`).
+2. **Ion-Exchange (IEX) Strategy Planner**
+   - Suggests Anion Exchange (`AEX`) for acidic proteins (`pI < 6.0`), Cation Exchange (`CEX`) for basic proteins (`pI > 8.0`), and **dual toggleable AEX/CEX strategies** for neutral proteins (`6.0–8.0`).
+   - Detects cysteine residues and recommends DTT reducing agent accordingly.
+3. **Precision Buffer Formulator (5 Common Systems)**
+   - Supports **Sodium Acetate**, **MES**, **Phosphate**, **HEPES**, and **Tris-HCl** with biochemical assay notes (e.g., Tris compatibility with Bradford vs. BCA/Lowry interference).
+   - **Smart Mix (Gravimetric)** calculates exact conjugate acid + base masses; **Titration** mode provides base mass + HCl/NaOH adjustment instructions.
+   - Temperature correction (`4°C`, `20°C`, `25°C`, `37°C`) showing live effective `pKa(T)` and out-of-range warnings.
+   - Supports NaCl, EDTA (1 mM), and DTT (1 mM), with mobile-friendly slider + numeric inputs, **Copy Recipe**, and **Print / Export PDF** lab protocols.
 
 ---
 
 ## Scientific Methodology
 
-ChemFlow operates on deterministic algorithms derived from standard biochemical literature:
-
-1.  **pI Calculation**: 
-    > Iterative algorithm summing partial charges of ionizable groups (N-term, C-term, Lys, Arg, His, Asp, Glu, Tyr, Cys).  
-    > *Reference: Gasteiger E., et al. (2005). The Proteomics Protocols Handbook.*
-
-2.  **Buffer Formulation**:
-    > $$ pH = pK_a + \log \left( \frac{[A^-]}{[HA]} \right) $$  
-    > Temperature correction applied: $ pK_a(T) = pK_a(25^\circ C) + \frac{dpK_a}{dT} \Delta T $  
-    > *Reference: Beynon, R. J., & Easterby, J. S. (1996). Buffer Solutions: The Basics.*
-
-3.  **Hydropathy (GRAVY)**:
-    > Arithmetic mean of the sum of hydropathy values of all amino acids.  
-    > *Reference: Kyte, J., & Doolittle, R. F. (1982). J. Mol. Biol.*
+- **Isoelectric Point (pI):** Bisection solver over partial charges of ionizable residues using EMBOSS/Biopython `pKa` values (*Gasteiger et al., 2005*).
+- **Hydropathy (GRAVY):** Mean Kyte–Doolittle hydropathy score (*Kyte & Doolittle, 1982*).
+- **Buffer Formulation:** Temperature-adjusted Henderson–Hasselbalch equation (*Beynon & Easterby, 1996*):
+  `pH = pKa(T) + log10([Base] / [Acid])`, where `pKa(T) = pKa(25°C) + (dpKa/dT) × (T − 25)`.
 
 ---
 
-## Installation & Development
+## Repository Structure
 
-ChemFlow is a strict **Client-Side Application** built with React, TypeScript, and Vite. It requires no backend server.
+- `frontend/` — Production serverless app (React 19, TypeScript, Vite, Tailwind CSS, Recharts, Vitest).
+- `backend/` — Legacy Python prototype retained for historical reference (not required to run or deploy ChemFlow).
 
-### Prerequisites
-- Node.js (v18+)
-- npm
+---
 
-### Local Setup
+## Local Development, Testing & Deployment
+
 ```bash
-git clone https://github.com/krsdntr/chemflow.git
-cd chemflow/frontend
+cd frontend
 npm install
-npm run dev
-```
-
-### Deployment
-ChemFlow is designed for static hosting (GitHub Pages, Netlify, Vercel).
-```bash
-npm run build
-npm run deploy # Deploys to gh-pages branch
+npm test          # Run Vitest unit tests for pI, strategy, and Henderson-Hasselbalch math
+npm run dev       # Start local dev server
+npm run build     # Type-check (tsc -b) and build production bundle to dist/
+npm run deploy    # Publish dist/ to GitHub Pages (gh-pages branch)
 ```
 
 ---
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Citation
-
-If you use ChemFlow in your research, please cite:
-
-> Krisdiantoro, et al. (2026). ChemFlow: A Serverless Framework for Reproducible Protein Buffer Formulation.
+MIT License — see [LICENSE](LICENSE).
